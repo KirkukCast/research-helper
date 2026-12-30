@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مساعد البحث">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>مساعد البحث</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1b2430;--mut:#566273;--acc:#1f3a5f;--soft:#e6ecf5;--line:#d5dce7;--ok:#17683f;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#10151d;--card:#19212c;--ink:#e8edf4;--mut:#a5b1c1;--acc:#7fb0ea;--soft:#243145;--line:#33405a;--ok:#6fd39f;--bad:#ff9a8f}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 -apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+header{padding:calc(14px + env(safe-area-inset-top)) 20px 0;max-width:940px;margin:auto}
+h1{font-size:24px;margin:0}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 20px 10px}
+nav div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:900px;margin:auto}
+button{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer;touch-action:manipulation}
+nav button{font-weight:600;padding:8px 4px}
+button[aria-selected=true],.go{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.go{width:100%;font-weight:700;margin-top:16px}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #6aa3e8;outline-offset:1px}
+main{max-width:940px;margin:auto;padding:4px 20px calc(30px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 6px}
+p{margin:0 0 10px}
+.mut{color:var(--mut);font-size:15px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,textarea,select{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.ltr{direction:ltr;text-align:left}
+.out{min-height:300px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400}
+.chk input{width:24px;height:24px}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:12px;border-radius:10px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0 0 10px}
+.st{min-height:26px;margin-top:10px;color:var(--mut)}.err{color:var(--bad)}.ok{color:var(--ok)}
+ol{padding-inline-start:24px;margin:0 0 10px}
+[hidden]{display:none!important}
+@media (max-width:560px){.row{grid-template-columns:1fr}nav div{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>مساعد البحث</h1></header>
+<nav><div role="tablist">
+<button role="tab" data-t="steps" aria-selected="true">الخطوات</button>
+<button role="tab" data-t="pm" aria-selected="false">بحث PubMed</button>
+<button role="tab" data-t="doi" aria-selected="false">فحص DOI</button>
+<button role="tab" data-t="skills" aria-selected="false">تثبيت المهارتين</button>
+</div></nav>
+<main>
+<section id="steps">
+ <div class="card"><label for="topic" style="margin-top:0">موضوع البحث (بالإنجليزية)</label>
+ <input id="topic" class="ltr" autocomplete="off" placeholder="SGLT2 inhibitors and heart failure outcomes"></div>
+ <div id="list"></div>
+ <div class="card"><h2>قبل التسليم</h2><p>افتح كل مرجع بنفسك وطابق العنوان والمؤلفين والسنة، وتأكد من كل رقم في مصدره الأصلي. قد يخطئ Gemini حتى مع المهارتين. راجع أيضاً سياسة جامعتك في الإفصاح عن استعمال الذكاء الاصطناعي.</p></div>
+</section>
+
+<section id="pm" hidden>
+ <div class="card">
+ <label for="q" style="margin-top:0">جملة بحث PubMed</label>
+ <textarea id="q" class="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="metformin[Title] AND review[Publication Type]"></textarea>
+ <div class="row">
+  <div><label for="n">عدد النتائج</label><input id="n" type="number" inputmode="numeric" min="1" max="50" value="15"></div>
+  <div><label for="y">من سنة (اختياري)</label><input id="y" type="number" inputmode="numeric" min="1900" max="2100"></div>
+  <div><label for="s">الترتيب</label><select id="s"><option value="relevance">الأكثر صلة</option><option value="pub_date">الأحدث</option></select></div>
+ </div>
+ <label class="chk"><input id="abs" type="checkbox" checked>إدراج الملخصات</label>
+ <button class="go" id="goPm">ابحث في PubMed</button>
+ <div class="st" id="stPm" role="status"></div></div>
+ <div class="card" id="resPm" hidden><label for="outPm" style="margin-top:0">الناتج: الصقه في محادثة Gemini</label>
+ <textarea id="outPm" class="ltr out" readonly></textarea>
+ <p class="mut" id="partNote" hidden>الناتج أطول من رسالة واحدة في Gemini. انسخ كل جزء وأرسله في رسالة مستقلة بالترتيب.</p>
+ <div class="act" id="partsPm"></div>
+ <div class="act"><button data-share="outPm" data-name="pubmed_results.txt">حفظ أو مشاركة</button></div></div>
+</section>
+
+<section id="doi" hidden>
+ <div class="card">
+ <label for="refs" style="margin-top:0">الصق قائمة المراجع</label>
+ <p class="mut">تُستخرج أرقام DOI من النص تلقائياً.</p>
+ <textarea id="refs" class="ltr" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+ <button class="go" id="goDoi">افحص المراجع</button>
+ <div class="st" id="stDoi" role="status"></div></div>
+ <div class="card" id="resDoi" hidden><label for="outDoi" style="margin-top:0">التقرير: الصقه في محادثة التدقيق</label>
+ <textarea id="outDoi" class="ltr out" readonly></textarea>
+ <p class="mut">كلمة registered تعني أن الرقم مسجّل، ولا تعني أنه البحث الذي تقصده.</p>
+ <div class="act"><button data-copy="outDoi">نسخ التقرير</button><button data-share="outDoi" data-name="doi_report.txt">حفظ أو مشاركة</button></div></div>
+</section>
+
+<section id="skills" hidden>
+ <div class="card"><h2>1. احفظ المهارتين</h2>
+ <p>احفظ كل ملف في تطبيق الملفات، ثم انقره ليُفك ضغطه إلى مجلد فيه SKILL.md.</p>
+ <div class="act"><button class="ltr" style="text-align:center" data-zip="research-report-pipeline">research-report-pipeline</button><button class="ltr" style="text-align:center" data-zip="report-auditor">report-auditor</button></div>
+ <div class="st" id="stZip" role="status"></div></div>
+ <div class="card"><h2>2. ارفعهما إلى Gemini</h2>
+ <ol><li>افتح gemini.google.com في Safari، وليس تطبيق Gemini.</li>
+ <li>من القائمة الجانبية: Customize ثم Skills.</li>
+ <li>اضغط Create ثم Upload، واختر SKILL.md من مجلد المهارة الأولى.</li>
+ <li>في نافذة الملفات الإضافية اضغط Upload دون إضافة شيء. إن ظهرت صفحة تحرير فاضغط Create.</li>
+ <li>كرّر مع المهارة الثانية.</li></ol>
+ <p class="mut">إن لم تظهر القائمة: اضغط زر الصفحة بجانب العنوان في Safari واختر «طلب موقع سطح المكتب». تُثبَّت المهارة مرة واحدة على الحساب.</p></div>
+ <div class="card"><h2>3. ضع هذه الأداة على الشاشة الرئيسية</h2>
+ <p>في Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». ولتعمل بجانب Gemini افتحهما معاً في Split View.</p></div>
+</section>
+</main>
+<script>
+"use strict";
+const STEPS=[["المرحلة 1: الخطة", "اكتب موضوعك بالإنجليزية في الخانة أعلاه، ثم انسخ وأرسل في محادثة Gemini جديدة. يجب أن تظهر عبارة Skills: research-report-pipeline ثم جملة PubMed لكل سؤال. إن لم تظهر فافتح محادثة جديدة وأرسلها ثانية.", "Use the research-report-pipeline skill: report on {TOPIC} for a pharmacy thesis. Do Stage 1 only and stop at GATE 1."], ["المرحلة 2: جمع المصادر", "انسخ كل جملة PubMed من الخطة إلى تبويب «بحث PubMed»، ثم الصق الناتج في المحادثة نفسها بعد هذه الجملة. كرّر لكل سؤال فرعي.", "GATE 1 approved. Stage 2: Collect. Add these records to the SOURCE LEDGER as VERIFIED. Do not add any source that is not in this output. Then stop at GATE 2.\n\n"], ["المرحلة 3: التلخيص", "أرسلها بعد أن تكتمل مصادر كل الأسئلة الفرعية.", "GATE 2 approved. Stage 3: Summarize each source using only the abstract text I pasted. Do not add numbers or results that are not in the text. Then stop at GATE 3."], ["المرحلتان 4 و5: التركيب والكتابة", "ينتج مسودة بمراجع من جدول المصادر فقط.", "GATE 3 approved. Use a thesis-chapter structure with explicit coverage-gap sections. Stage 4: Synthesize using ONLY the ledger sources. Then Stage 5: Write the draft. Cite only as [S#]."], ["التدقيق 1: المصادر", "انسخ مراجع المسودة إلى تبويب «فحص DOI». ثم افتح محادثة جديدة وأرسل هذه الجملة وبعدها ملخصات المصادر وتقرير الفحص. إن زاد المجموع على 24,000 حرف فأرسله على أكثر من رسالة.", "Here are my SOURCES and DOI REPORT. My draft comes in the next message. Reply only: ready.\n\n"], ["التدقيق 2: المسودة", "بعد أن يرد بكلمة ready أرسل هذه الجملة وبعدها المسودة كاملة. يجب أن تظهر عبارة Skills: report-auditor.", "Use the report-auditor skill. Audit the DRAFT below using only the SOURCES and the DOI REPORT from my previous message. Do not use memory to confirm anything.\n\n=== DRAFT ===\n"]], ZIPS={"research-report-pipeline": "UEsDBBQAAAAIAEFynl1VG7PAOAwAAMcaAAAhAAAAcmVzZWFyY2gtcmVwb3J0LXBpcGVsaW5lL1NLSUxMLm1kjVltb9tGEv7OXzFQcKiEUjSSNDic1B6Q2kpq3CU2YqfBoSguK+5Q3DO5y+4sJavwjz/M7JKi3OJw32JxX2bn5ZnnmSyXy8yqFlfgkVD5sl567JwPy8502BiLmUYqvemCcXYFs7ugdqhzINf7EpfBq/IB9bgb4m44OP9QNe4A865RNofSNQ2WIQfq21Z58zvmQEcbaiT598GbgAuonIeuVr5V5RGU1dCiNqVqILjOlFTAZ0I41Ggh1Ag9oQdFDyT71HMjclDQmIBehd4juD36vcED/yzHJVuOcDCB91To0ZZIOTgPpI4EGrEbTy1gs0d/hLJRpoW2pwD8eoTgQCV/gLF8Keod+jVYdzoVDAHu0YOxe7QBdTHLlstllr2AT4PZn6LvbpPnYX7u5EWWfcKuOfIlw/O/IWiU3fVqhzB/69XWlGz9xu4aQ/ViDQ/8BCoN2mAqU0JA31IOH/DuJ3FwaYLi0BKfmrYV2b9cD6Wy1gXwvYXSaeRjS68Ojdx9wC1v2PbNA/vFaHlj6VokcLY5QuVdC3O1gPfO7RqEuyEy1DeB4BgvgMbYhxzm2wUEfAynqHaKAkdiXi7A9aHrA7hq+uoamw49BOcaKuCL8w9sD3F2Ug43Hzfx38CLWiRSO8zlwRRcByoAqrKG92/vN5I8k5M9+7jIshcv4CflNfi+QcqW8HESPkm2FNkcrm6uc7j9cH2Vg+pD7XwOtm+36Nlnv/UuYAFv7THUxu6iY46uZ7Na54+cGJ8//rz5dP3uenNVZEv4B4dMwd3N50+XG/jn5ur95hPMg9o2qUIkALVrEAiJpC6vr2B+9zKHu1dFUSzgCaq+acbgwpM4+uLq5vqC7YQnqN0B3DYoY1HDXNyt4bbffkA9OPxiiF0MGlzE0FSG7XiKASNEC3O1Jc5RXiL3yqcLCCY0KOnA6ymo0BMML2XfnL97/PIDmACq61B51M+y/czSi0vviDxWY45wgECJjadk2qk9R2CoUc69yvVWSxgImwq2R0g1eBYNmMd14+dFzkVsI2KolL29DaZ5nrpgAo3+9Jwiy7LG8gE8ls5rfu+lCdE7yTCCUKsAyguM8HkRSHJQBL/cvfi1SDnYNQw7yk4tneJPZSxDJj6GNTSGAruztxo9zO4diBkzNuBuwOJoxYFv52slfOwlVYZeNWygOggiFnBdyRf+QTYpC0P0c14CszEZ+PusgCsHjCPGVsiw2nact+Z3BgoPWFVYhvQ3H6yNluWEKD5y3RE61/WNJHIO2hAq4tdr0L7fRUADfFRlYHPo9IKd2YtPsS3gvjYEtWu04Bx78RgBIgdjy6bXXJq8M/ouNhAxoA9LV1XxxDlaTTH4s6IoZouV7GkNEe8/OK9J4tfbB+sOdgjYrkciboL8+IA5dMqrrvb8EOfhwPAphkaIsrIp9J6DWSYDlP4PlsHsOcbScU5eKWBjQo0eGlT7mPfDrk75wMUxoCdx7xHQGqBJao3Tlf1hNRWweZQg5YI1M87XtkWrUY/g03muAkEWV8FP79innQrcZJJ7tFFbDKYEdtMqtvf//yw1nAY77/ou1gUv3hsy2wbHlON3EvBD57P/YcBiVsAX7+xuBbPxw7B+lsOf7kX5Mi4vndVGOuXZzzWyhytlmt6jVNVbaEw7AK/QhC0K+J2wTJLJeahcwxxJG4+SvdIbpAyH/kiIE3jlisqBc43hzRvV5EA1c4Z40rLvFmPB4WPXKHGmdXZJZmeZACgbBjyfcwgwBhtmAhCdO6BHPVtAbxukWEwJWoQRkRPgKF2HKzDVifhQ6LVBOstLTjwy+oTE3xAQbz2/uqxNoz2j6kDsIj0zBEozW1jk0Cpu8AFuPt/DzTu4u7y53Zyj5PjuniSnIyWMZE1tuQSmXWS0cc2vYG+3KQlNyIEZsQD45C3pMuJPQxXFcI9dNuKLwOL4W2Ww0bRKxIDy2BRz+I/rveX4HVF5oRDSmXPpKQNucA+0mskWcf2wWZSDdq0yVuAzUXaypuswJA7F4HDinVxmbuqnbAlXQum3CF2/ZcKH+hQ/Ov24TkhUKu7pNbYwc3bnjN3F9oEMYwEBB/4n+StAL96BO+4H1O92SFJnHJ5Z590eaVbAHdeEXHwEjZyggn6n6qHIwkRywMsV3DbKZi8LeEsPMHe2jHRoFdMlh673nSOEuagKysFj5PtlY6yoiN96JD54kU8ieyEhykGzNV5Z7gkDp87hoJisQ4N2F+oie1XAPePyJEsZjb9jH/8VKlf2xM7st8vhrtTVg9uhYLSydGAeGQp4x5T6uW0kfQtury9viux1XCRcdXpoXKMGgpG4CwXPbWgu5P5bqDwmqPmWCVFAT0B9WXOMo2t+ueVQlzFT748d/jp1w0LC8Yqf9po5h7HLUWskZvhbj94gFVmqvWQI197AaaRRx69SVsoeoVNMy40dQrue5CdD5ZEA2y4cE7WKq14xhUsbIkkXtObKPjkiekDQJfb4qdMMN/+hCReZkP+XK0bQQ2xFjbJrOKiEHiOj44rqJG2FsmgTpon5agWXUd1ybiadI33kXPocavQIaq9Mw1Qe5p0UKZdbi7qw5dYUtmkLa+pi5/Zc56ZwfpePBcnccoe0WIPSOiaFR9VAbaTqJz6U6xnABE0kazHW8Pgi1nVqkFEcJOGtsiSS6RwOtYmMuHWeVUBjxPBQKxsVTAz3KgOAJXztjqF2Nr3n30k0d0eYfX8Wnb/PYGnh5RtYLofGRl/ZG4YbsBA5yatjzEWmTb0N+SAdF0JdjB29WyMGgq8/3H7+8cPmaj77frgmh5dvFl+LaN1b9pikRFIQkYc/85s66RMpvutqWB7VTnCdEMjI+rRmecNNMB4WCXD0WjreEFMU8a+ihzGtPAotqNivkoaviuy7AfUr0zSwUx1FPI0yUWxR5/lcK4IKGU0kJK+Hmot2cKuOZ09SfFAU4lMRx9MT89HQqAWcJJrzoL3rpjn/ejURDxGd5OrsxsoUoOMgeneIN8inFdy9gKcB6J+mAPyR0ZznGpXoSRaLxgb0iRde4GPniEc4T8Cdjzm68PWnKdOaCNIC3jVqx4ytakwZeOkwd9hiOLBkTZ6avum7FdyNE6nsT2F3ddJIY89j11IuepoCc0wmH4ZgHl/KrrZkiPkCc7eEiuL/RZ5AYWi+2pDaeUyTCrmLqy/KiwI2/CNXtuvQSobEgZg4b0DP4WES+terFM3Ye4KDzrsSOZ+dkHL2Dd9lbMpbCr4veV42dc2bFXwRBh9zl7VRdjcsXME9U5o1bB6x7EWhDIO1+RsGIEGsH1X5wGTe6jV8wFA7DXPxWXII886oyldc9mqrSBJZapkGKJBxD0OYXqzhXUwDEnk+idIargyVvUxGYC4pIuIrZgMbc+lY8/H3NXwa534pC0dJnTxqAvLE7HwMMfI7CkemcxorxZz6Z2VL1+/RL9YTsR1V+Hwi19Oh7PrUqCKNPtTMYEbCf1ARP1xV5TH0z5JiUWTveOLCTGzHmnKEp63TxzXI1GgYyQnnloNZNGbvOVSS40mFs/tabv9j+/jbm7/A5TXM2c5b2KumR67SiSqI2cD6cZGfceQohgfAc33g4eCgz+PmIpMRiPzQYSnzyXSscCZRHLEIB8INt30a3fFABLzZ1QFUFQQDkel+ov/Ud2JYcpsK0Dqe2B5cxKTxwOuK57RJU02ljoIdWvSqmYjmqGOjYpYO6A4WKq9akf8jGxmzww2a3IgKL7IvLHFOIBBTknubTH7lCenHUc+4ilkC9xhFLCi4+wWYlzw8aM2j5J6xUZrm0wHLKOJGkTZMRFRIpxXZfbwylUN8+Qhyg6FSl6NBIgcUdJJIJYLFkges3LCR2FdGNbFHU19VRmbP+ZQHjmMAEVvPjdQOSQihBRWCN9teXF5kETZWA9eLHZaeDd60zF8irVkyXLAlZ3PNNfegKH9E04g7DupYZHG+L4k1FeqDhjd2AhbT2j2JrWFpaZ6p/QIuZfoXeA61dVzI7OlEAQgFyYrsx7O/OS88qhEiUhpGi/kK9lqZJj3JezLTd54HCtKIKikGvktInBCF6SRFyrTIxtYiBjJor2D2M3pTHf/wSGf/MH5N7+gJ1/D2WiR4q45gudNoQ2UT+zdXnpRNb80ePZnAw73GlMdiBvdSGlEsMju1w0gu/YeU6rUJLCwemB+5+AztVRWK7L9QSwECFAAUAAAACABBcp5dVRuzwDgMAADHGgAAIQAAAAAAAAAAAAAAtoEAAAAAcmVzZWFyY2gtcmVwb3J0LXBpcGVsaW5lL1NLSUxMLm1kUEsFBgAAAAABAAEATwAAAHcMAAAAAA==", "report-auditor": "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"};
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const say=(id,m,c)=>{const e=$(id);e.textContent=m;e.className="st "+(c||"")};
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-t]").forEach(x=>{const on=x===b;x.setAttribute("aria-selected",on);$(x.dataset.t).hidden=!on});scrollTo(0,0)});
+
+async function copy(text,btn){
+  let ok=true;
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const t=document.createElement("textarea");t.value=text;t.style.cssText="position:fixed;top:0;opacity:0";document.body.append(t);t.select();t.setSelectionRange(0,text.length);ok=document.execCommand("copy");t.remove()}
+  const old=btn.dataset.label||(btn.dataset.label=btn.textContent);btn.textContent=ok?"تم النسخ":"تعذّر النسخ، انسخ يدوياً";setTimeout(()=>btn.textContent=old,1800)}
+async function give(blob,name){
+  const f=new File([blob],name,{type:blob.type});
+  const touch=navigator.maxTouchPoints>1;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+
+const topic=$("topic");try{topic.value=localStorage.getItem("topic")||""}catch(e){}
+const pres=[];
+STEPS.forEach(([h,d,p])=>{const c=document.createElement("div");c.className="card";
+  const H=document.createElement("h2"),D=document.createElement("p"),P=document.createElement("pre"),B=document.createElement("button");
+  H.textContent=h;D.textContent=d;B.textContent="نسخ الجملة";B.onclick=()=>copy(fill(p),B);pres.push([P,p]);c.append(H,D,P,B);$("list").append(c)});
+const fill=p=>p.replace("{TOPIC}",()=>topic.value.trim()||"[your topic]");
+const draw=()=>pres.forEach(([e,p])=>e.textContent=fill(p).trim());
+topic.oninput=()=>{draw();try{localStorage.setItem("topic",topic.value)}catch(e){}};draw();
+
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copy($(b.dataset.copy).value,b));
+document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>give(new Blob([$(b.dataset.share).value],{type:"text/plain"}),b.dataset.name));
+document.querySelectorAll("[data-zip]").forEach(b=>b.onclick=()=>{
+  const n=b.dataset.zip,u=Uint8Array.from(atob(ZIPS[n]),c=>c.charCodeAt(0));give(new Blob([u],{type:"application/zip"}),n+".zip")});
+
+// Gemini cuts a message at about 32,000 characters without a warning
+function split(text,max=24000){const a=[];let c="";for(const b of text.split("\n\n")){if(c&&c.length+b.length>max){a.push(c);c=""}c+=b+"\n\n"}a.push(c);
+  return a.length<2?[text]:a.map((x,i)=>"(Part "+(i+1)+" of "+a.length+". "+(i<a.length-1?"Reply only: received.":"This is the last part.")+")\n\n"+x)}
+function showParts(text){const a=split(text),box=$("partsPm");box.textContent="";$("partNote").hidden=a.length<2;
+  a.forEach((x,i)=>{const b=document.createElement("button");b.textContent=a.length<2?"نسخ الناتج":"نسخ الجزء "+(i+1)+" من "+a.length;b.onclick=()=>copy(x,b);box.append(b)})}
+async function get(url){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
+  try{return await fetch(url,{signal:ac.signal})}finally{clearTimeout(t)}}
+const why=e=>e.name==="AbortError"?"انتهت مهلة الاتصال. أعد المحاولة.":e instanceof TypeError?"لا يوجد اتصال بالخدمة. تحقق من الإنترنت.":e.message;
+async function eu(path,p){
+  const u="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"+path+"?"+new URLSearchParams({db:"pubmed",tool:"research-skills-helper",...p});
+  let r=await get(u);if(r.status===429){await sleep(1500);r=await get(u)}
+  if(!r.ok)throw new Error("خطأ من PubMed: "+r.status);return r}
+const plain=h=>new DOMParser().parseFromString(h||"","text/html").body.textContent.trim();
+
+$("goPm").onclick=async()=>{
+  // iPad keyboards type curly quotes, which PubMed does not read as phrase quotes
+  const q=$("q").value.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/\s+/g," ").trim();
+  if(!q)return say("stPm","اكتب جملة البحث أولاً.","err");
+  const n=Math.min(50,Math.max(1,parseInt($("n").value)||15)),y=$("y").value.trim(),abs=$("abs").checked,b=$("goPm");
+  if(y&&!/^(19|20)\d\d$/.test(y))return say("stPm","اكتب السنة بأربعة أرقام، مثل 2021.","err");
+  b.disabled=true;$("resPm").hidden=true;say("stPm","يبحث في PubMed…");
+  try{
+    const p={term:q,retmode:"json",retmax:n,sort:$("s").value};
+    if(y)Object.assign(p,{datetype:"pdat",mindate:y+"/01/01",maxdate:"3000"});
+    const res=(await(await eu("esearch.fcgi",p)).json()).esearchresult;
+    if(!res||res.ERROR)throw new Error("لم يقبل PubMed الجملة: "+((res&&res.ERROR)||""));
+    const ids=res.idlist||[];
+    if(!ids.length)return say("stPm","لا توجد نتائج. بسّط الجملة أو وسّع السنوات.","err");
+    const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,"0")).join("-");
+    const o=["# PubMed search","- Query: `"+q+"`","- Translated by PubMed: `"+(res.querytranslation||"")+"`","- Date searched: "+day,"- Total results: "+res.count+" (showing "+ids.length+")",""];
+    await sleep(400);
+    const sum=(await(await eu("esummary.fcgi",{id:ids.join(","),retmode:"json"})).json()).result||{},ab={};
+    if(abs){await sleep(400);
+      const x=new DOMParser().parseFromString(await(await eu("efetch.fcgi",{id:ids.join(","),retmode:"xml"})).text(),"text/xml");
+      x.querySelectorAll("PubmedArticle").forEach(a=>{const id=a.querySelector("MedlineCitation > PMID");
+        if(id)ab[id.textContent]=[...a.querySelectorAll("Abstract > AbstractText")].map(t=>(t.getAttribute("Label")?t.getAttribute("Label")+": ":"")+t.textContent.trim()).join(" ")})}
+    ids.forEach((id,i)=>{const r=sum[id]||{},au=r.authors||[],doi=((r.articleids||[]).find(v=>v.idtype==="doi")||{}).value;
+      o.push((i+1)+". **"+plain(r.title)+"**","   "+(au.length?au[0].name+(au.length>1?" et al.":""):"Unknown")+" - "+plain(r.fulljournalname)+" ("+(r.pubdate||"")+") - PMID "+id+(doi?" - DOI "+doi:""),"   https://pubmed.ncbi.nlm.nih.gov/"+id+"/");
+      if(abs)o.push("   Abstract: "+(ab[id]||"[no abstract in PubMed]"));o.push("")});
+    $("outPm").value=o.join("\n");showParts($("outPm").value);$("resPm").hidden=false;say("stPm","عُرض "+ids.length+" من "+res.count+" نتيجة.","ok");
+  }catch(e){say("stPm",why(e),"err")}finally{b.disabled=false}};
+
+const RE=/10\.\d{4,9}\/(?:[^\s"<>()\[\]]|\([^\s"<>()\[\]]*\))+/gi;
+$("goDoi").onclick=async()=>{
+  const seen=new Map();($("refs").value.match(RE)||[]).forEach(d=>{d=d.replace(/[.,;:\u060C\u061B]+$/,"");if(!seen.has(d.toLowerCase()))seen.set(d.toLowerCase(),d)});
+  const L=[...seen.values()],b=$("goDoi");if(!L.length)return say("stDoi","لا يوجد DOI في النص.","err");
+  b.disabled=true;$("resDoi").hidden=true;
+  const c=v=>String(v||"").replace(/\|/g,"/"),R=["| # | DOI | Status | Title | First authors | Journal | Year | Notes |","|---|---|---|---|---|---|---|---|"];
+  let bad=0,fail=0;
+  try{for(let i=0;i<L.length;i++){say("stDoi","يفحص "+(i+1)+" من "+L.length+"…");const row=a=>R.push("| "+[i+1,L[i],...a.map(c)].join(" | ")+" |");
+    try{const r=await get("https://api.crossref.org/works/"+encodeURIComponent(L[i]));
+      if(r.status===404){bad++;row(["NOT FOUND in Crossref","","","","","may be fake or mistyped; if PubMed lists the paper, cite its PMID"])}
+      else if(!r.ok)throw new Error("HTTP "+r.status);
+      else{const m=(await r.json()).message,a=m.author||[],
+        up=(m["updated-by"]||[]).map(u=>u.type),notes=up.map(t=>/retract/i.test(t)?"RETRACTED":t);
+        row(["registered",plain((m.title||[])[0]),a.slice(0,3).map(z=>z.name||((z.family||"")+" "+(z.given||"").slice(0,1)).trim()).join(", ")+(a.length>3?" et al.":""),plain((m["container-title"]||[])[0]),(((m.issued||{})["date-parts"]||[[]])[0]||[])[0],[...new Set(notes)].join("; ")])}
+    }catch(e){fail++;row(["NOT CHECKED","","","","",e.name==="AbortError"?"timeout":"connection error"])}
+    await sleep(250)}
+  $("outDoi").value="# DOI check (Crossref)\n\n"+R.join("\n")+"\n\nReminder: registered does not mean it supports your claim. Compare title, authors and year with your citation.\n";
+  $("resDoi").hidden=false;say("stDoi","فُحص "+(L.length-fail)+" من "+L.length+". غير موجود: "+bad+(fail?". تعذّر فحص: "+fail:"")+".",bad||fail?"err":"ok");
+  }finally{b.disabled=false}};
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
